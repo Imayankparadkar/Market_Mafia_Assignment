@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(PARTICIPANT)
+  createdAt DateTime  @default(now())
+  regs      Registration[]
+}
+
+model Competition {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  tags        String[]  @default([])
+  capacity    Int
+  regDeadline DateTime
+  startsAt    DateTime?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  regs        Registration[]
+}
+
+model Registration {
+  id              String   @id @default(cuid())
+  userId          String
+  competitionId   String
+  createdAt       DateTime @default(now())
+  idempotencyKey  String?
+  status          RegStatus @default(CONFIRMED)
+
+  user        User        @relation(fields: [userId], references: [id])
+  competition Competition @relation(fields: [competitionId], references: [id])
+}
+
+model Mailbox {
+  id      String   @id @default(cuid())
+  userId  String
+  to      String
+  subject String
+  body    String
+  sentAt  DateTime @default(now())
+}
+
+model FailedJob {
+  id        String   @id @default(cuid())
+  queue     String
+  payload   Json
+  attempts  Int
+  lastError String?
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  PARTICIPANT
+  ORGANIZER
+}
+
+enum RegStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
